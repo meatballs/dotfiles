@@ -10,3 +10,5 @@ pylsp-mypy.cfg
 .aider*
 .serena
 opencode.json
+
+**/.claude/settings.local.json

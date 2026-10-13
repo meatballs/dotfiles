@@ -48,3 +48,5 @@
 [credential "https://gist.github.com"]
 	helper = 
 	helper = !/home/linuxbrew/.linuxbrew/bin/gh auth git-credential
+[gpg "ssh"]
+	allowedSignersFile = /home/owen/.config/git/allowed_signers
