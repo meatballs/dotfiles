@@ -6,7 +6,8 @@ from kitty.key_encoding import KeyEvent, parse_shortcut
 
 def is_window_vim(window, vim_id):
     fp = window.child.foreground_processes
-    return any(re.search(vim_id, p['cmdline'][0] if len(p['cmdline']) else '', re.I) for p in fp)
+    # the whole command line: desk runs as python3 with mnemosyne as its first argument
+    return any(re.search(vim_id, ' '.join(p['cmdline']), re.I) for p in fp)
 
 
 def encode_key_mapping(window, key_mapping):
