@@ -2,3 +2,9 @@ set spoolfile = +Inbox
 set from = $my_user
 unset trash
 mailboxes +Inbox +Sent +Drafts +Trash +Archive +Spam
+
+# Macro to mark as read and move to spam. junk-move does the move on the server so
+# Gmail counts it as a spam report; see mailbox.muttrc.
+macro index,pager J \
+    ":set confirmappend=no delete=yes resolve=no pipe_split=yes wait_key=no\n<clear-flag>N<tag-prefix><pipe-message>junk-move $folder\n<tag-prefix><delete-message><sync-mailbox>:set confirmappend=yes delete=ask-yes resolve=yes pipe_split=no wait_key=yes\n" \
+    "mark as read and move to spam on the server"

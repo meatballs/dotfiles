@@ -3,3 +3,10 @@ set from = $my_user
 set trash = +Trash
 set record = +Sent
 mailboxes +Inbox +Sent +Drafts +Trash +Archive +Junk
+
+# Macro to mark as read and move to junk. junk-move does the move on the server,
+# because mailbox.org's spam filter only learns from mail moved into Junk there.
+# $folder is expanded now, so each account sourcing this file gets its own J.
+macro index,pager J \
+    ":set confirmappend=no delete=yes resolve=no pipe_split=yes wait_key=no\n<clear-flag>N<tag-prefix><pipe-message>junk-move $folder\n<tag-prefix><delete-message><sync-mailbox>:set confirmappend=yes delete=ask-yes resolve=yes pipe_split=no wait_key=yes\n" \
+    "mark as read and move to junk on the server"
