@@ -13,7 +13,7 @@ vim.g.vimtex_mappings_enabled = false
 vim.g.vimtex_compiler_method = "tectonic"
 vim.g.autoformat = false
 
-vim.opt.colorcolumn = { 88 }
+vim.opt.colorcolumn = "88"
 vim.opt.completeopt = { "menuone", "noinsert" }
 vim.opt.cursorline = true
 vim.opt.guifont = "SauceCodePro Nerd Font Mono:h11"

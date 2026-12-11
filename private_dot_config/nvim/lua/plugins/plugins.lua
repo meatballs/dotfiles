@@ -188,6 +188,13 @@ return {
     },
     event = "VeryLazy",
     config = function(_, opts)
+      -- project.nvim is unmaintained and still calls vim.lsp.buf_get_clients, which
+      -- newer Neovim removed; shim it with its replacement.
+      if not vim.lsp.buf_get_clients then
+        vim.lsp.buf_get_clients = function(bufnr)
+          return vim.lsp.get_clients({ bufnr = bufnr or 0 })
+        end
+      end
       require("project_nvim").setup(opts)
       local history = require("project_nvim.utils.history")
       history.delete_project = function(project)
