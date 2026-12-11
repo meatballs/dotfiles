@@ -35,6 +35,9 @@ if status is-interactive
     # was $VI_MODE = True
     fish_vi_key_bindings
 
+    # Lets the curses pinentry find this terminal when gpg asks for a passphrase.
+    set -gx GPG_TTY (tty)
+
     # ── Abbreviations (expand inline on space/enter — fish's idiom over alias) ──
     abbr -a gst git status
     abbr -a gco git checkout
