@@ -203,4 +203,14 @@ return {
       end)
     end,
   },
+  {
+    "saghen/blink.cmp",
+    opts = {
+      keymap = {
+        preset = "default", -- replaces LazyVim's "enter" preset, so Enter no longer accepts
+        ["<Tab>"] = { "select_and_accept", "snippet_forward", "fallback" },
+        ["<S-Tab>"] = { "snippet_backward", "fallback" },
+      },
+    },
+  },
 }
