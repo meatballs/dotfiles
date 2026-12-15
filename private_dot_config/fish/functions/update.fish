@@ -161,6 +161,107 @@ function update --description 'Update system packages and tools, then summarise 
         end
     end
 
+    # --- cleanup (podman leftovers every run; tool caches only when /home is full) ---
+    # Override with `set -g __update_cleanup_threshold N` (percent of /home used).
+    set -q __update_cleanup_threshold; or set -l __update_cleanup_threshold 85
+    __update_start cleanup
+    set -l cl_msgs
+    set -l cl_failed 0
+
+    # Podman: stopped containers and dangling images only. NEVER prune volumes
+    # (`volume prune`, `system prune --volumes`): they hold the Anvil per-worktree
+    # databases. NEVER `image prune -a`: it deletes the local empiria-claude* and
+    # mnemosyne/mnemoboard* builds.
+    if type -q podman
+        if podman container prune -f >$tmp/podman-container.log 2>&1
+            set -l n (count (string match -r '^[0-9a-f]{64}$' <$tmp/podman-container.log))
+            set -a cl_msgs "podman: pruned $n container(s)"
+        else
+            set cl_failed 1
+            set -a fail "podman container prune (see $tmp/podman-container.log)"
+        end
+        if podman image prune -f >$tmp/podman-image.log 2>&1
+            set -l n (count (string match -r '^[0-9a-f]{64}$' <$tmp/podman-image.log))
+            set -l size (string replace -rf '^Total reclaimed space:\s*(.*)' '$1' <$tmp/podman-image.log)
+            set -l note "podman: pruned $n dangling image(s)"
+            test -n "$size"; and set note "$note, reclaimed $size"
+            set -a cl_msgs $note
+        else
+            set cl_failed 1
+            set -a fail "podman image prune (see $tmp/podman-image.log)"
+        end
+    end
+    set -l podman_msgs $cl_msgs
+
+    # Caches: only when /home is over the threshold.
+    set -l home_pct (df --output=pcent /home 2>/dev/null | string match -rg '(\d+)%')
+    if test -z "$home_pct"
+        set -a fail "cleanup: could not read /home usage"
+        __update_end fail "cleanup: could not read /home usage"
+    else if test $home_pct -le $__update_cleanup_threshold
+        test (count $podman_msgs) -gt 0; and set -a updated "cleanup: "(string join '; ' $podman_msgs)
+        set -a cl_msgs "caches left alone, /home at $home_pct% (threshold $__update_cleanup_threshold%)"
+        if test $cl_failed -eq 0
+            __update_end ok "cleanup: "(string join '; ' $cl_msgs)
+        else
+            __update_end fail "cleanup: podman prune failed (see $tmp/podman-*.log)"
+        end
+    else
+        set -l freed
+        # bytes used by a path (0 if it is missing)
+        function __update_bytes --argument-names p
+            test -e "$p"; and du -sb "$p" 2>/dev/null | string split -f1 \t; or echo 0
+        end
+        function __update_human --argument-names b
+            numfmt --to=iec --suffix=B $b 2>/dev/null; or echo "$b B"
+        end
+
+        if type -q npm
+            set -l dir (npm config get cache 2>/dev/null)
+            set -l before (__update_bytes $dir)
+            if npm cache clean --force >$tmp/npm-cache.log 2>&1
+                set -a freed "npm "(__update_human (math $before - (__update_bytes $dir)))
+            else
+                set cl_failed 1
+                set -a fail "npm cache clean (see $tmp/npm-cache.log)"
+            end
+        end
+        if type -q uv
+            set -l dir (uv cache dir 2>/dev/null)
+            set -l before (__update_bytes $dir)
+            if uv cache clean >$tmp/uv-cache.log 2>&1
+                set -a freed "uv "(__update_human (math $before - (__update_bytes $dir)))
+            else
+                set cl_failed 1
+                set -a fail "uv cache clean (see $tmp/uv-cache.log)"
+            end
+        end
+        if test -d ~/.cache/ms-playwright
+            if pgrep -f playwright >/dev/null 2>&1
+                set -a freed "playwright skipped (running)"
+            else
+                set -l before (__update_bytes ~/.cache/ms-playwright)
+                if rm -rf ~/.cache/ms-playwright
+                    set -a freed "playwright "(__update_human $before)
+                else
+                    set cl_failed 1
+                    set -a fail "remove ~/.cache/ms-playwright"
+                end
+            end
+        end
+        functions -e __update_bytes __update_human
+
+        set -l after_pct (df --output=pcent /home 2>/dev/null | string match -rg '(\d+)%')
+        set -a cl_msgs "/home $home_pct% -> $after_pct%"
+        test (count $freed) -gt 0; and set -a cl_msgs "freed: "(string join ', ' $freed)
+        set -a updated "cleanup: "(string join '; ' $cl_msgs)
+        if test $cl_failed -eq 0
+            __update_end ok "cleanup: "(string join '; ' $cl_msgs)
+        else
+            __update_end fail "cleanup: some steps failed; "(string join '; ' $cl_msgs)
+        end
+    end
+
     # --- reboot / service-restart checks ---
     set -l reboot_pkgs
     if test -f /var/run/reboot-required.pkgs
