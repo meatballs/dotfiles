@@ -21,21 +21,21 @@ vim.opt.guifont = "SauceCodePro Nerd Font Mono:h11"
 vim.opt.hidden = true
 vim.opt.number = true
 vim.opt.relativenumber = false
--- xonsh from PATH, else from either Homebrew prefix (nvim may be launched without
--- brew on PATH); fall back to $SHELL if xonsh is not installed at all.
-local function find_xonsh()
-  local found = vim.fn.exepath("xonsh")
+-- fish from PATH, else from Homebrew (macOS) or the distro package (Linux), since
+-- nvim may be launched without brew on PATH; fall back to $SHELL if fish is missing.
+local function find_fish()
+  local found = vim.fn.exepath("fish")
   if found ~= "" then
     return found
   end
-  for _, p in ipairs({ "/opt/homebrew/bin/xonsh", "/home/linuxbrew/.linuxbrew/bin/xonsh" }) do
+  for _, p in ipairs({ "/opt/homebrew/bin/fish", "/usr/bin/fish" }) do
     if vim.fn.executable(p) == 1 then
       return p
     end
   end
   return vim.env.SHELL or "sh"
 end
-vim.opt.shell = find_xonsh()
+vim.opt.shell = find_fish()
 vim.opt.laststatus = 3
 vim.opt.winborder = "rounded"
 

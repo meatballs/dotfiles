@@ -4,7 +4,7 @@ This repository contains personal dotfiles managed with [chezmoi](https://www.ch
 
 ## Repository Structure
 
-- **Root level**: Shell configurations (`.zshrc`, `.xonshrc`), global git config, editor config
+- **Root level**: Shell configurations (`.zshrc`; fish lives under `private_dot_config/fish`), global git config, editor config
 - **`private_dot_config/`**: XDG config directory (`~/.config/`) containing:
   - **nvim**: Neovim configuration (LazyVim-based)
   - **helix**: Helix editor configuration
@@ -28,7 +28,7 @@ This repository contains personal dotfiles managed with [chezmoi](https://www.ch
 ### Configuration Philosophy
 - Tools are configured for development workflows with Linux/Unix systems
 - Git config uses user-specific settings (check for templates)
-- Shell configs support xonsh and zsh
+- Shell configs support fish (primary) and zsh
 - Editor configs emphasize Neovim (LazyVim) and Helix as backup
 
 ## When Making Changes

@@ -116,8 +116,6 @@ brew "tuxedo"
 brew "uv"
 # Command-line client for WebSockets
 brew "websocat"
-# Python-powered, cross-platform, Unix-gazing shell language and command prompt
-brew "xonsh"
 # Blazing fast terminal file manager written in Rust, based on async I/O
 brew "yazi"
 # Pluggable terminal workspace, with terminal multiplexer as the base feature
