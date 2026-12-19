@@ -1,10 +1,11 @@
 # uv tools are not listed here: uv-tools.txt is their manifest, and Homebrew
 # rejects the file:// sources `brew bundle dump` writes for local ones.
+# The OS.linux? / OS.mac? blocks are hand-written: `brew bundle dump` would
+# flatten them, so merge a fresh dump into this file rather than replacing it.
 tap "anomalyco/tap", "https://github.com/anomalyco/homebrew-tap.git"
 tap "christo-auer/eilmeldung", "https://github.com/christo-auer/eilmeldung"
 tap "gastownhall/beads", "https://github.com/gastownhall/homebrew-beads.git"
 tap "librespeed/tap", trusted: true
-tap "sapd/headsetcontrol"
 tap "stevedylandev/mast-cli"
 tap "tiann/tap"
 # All-in-one AI-Powered CLI Chat & Copilot
@@ -23,8 +24,6 @@ brew "cargo-binstall"
 brew "chezmoi"
 # Utility that creates projects from templates
 brew "cookiecutter"
-# Fast and lightweight fully featured OCI runtime and C library
-brew "crun"
 # Diff that understands syntax
 brew "difftastic"
 # Official Go implementation of the Ethereum protocol
@@ -159,11 +158,6 @@ vscode "quarto.quarto"
 vscode "redhat.vscode-yaml"
 vscode "sourcegraph.amp"
 go "github.com/samyakbardiya/trex"
-cargo "clipboard-history"
-cargo "clipboard-history-egui"
-cargo "clipboard-history-server"
-cargo "clipboard-history-tui"
-cargo "clipboard-history-x11"
 cargo "ethersync"
 cargo "fd-find"
 cargo "radicle-tui"
@@ -173,12 +167,6 @@ cargo "rustlings"
 cargo "starship-jj"
 cargo "texlab"
 cargo "weathr"
-flatpak "com.github.Murmele.Gittyup"
-flatpak "io.github.chidiwilliams.Buzz"
-flatpak "io.github.nokse22.high-tide"
-flatpak "io.podman_desktop.PodmanDesktop"
-flatpak "io.podman_desktop.PodmanDesktop"
-flatpak "it.mijorus.gearlever"
 npm "@agentclientprotocol/claude-agent-acp"
 npm "@anvil-works/anvil-cli"
 npm "@anvil-works/anvil-pyright"
@@ -194,3 +182,40 @@ npm "ctx7"
 npm "defuddle"
 npm "jspm"
 npm "omnipin"
+
+# Linux only: an OCI runtime podman uses there, the headset tap, the
+# clipboard-history suite (X11/Wayland) and flatpaks.
+if OS.linux?
+  tap "sapd/headsetcontrol"
+  # Fast and lightweight fully featured OCI runtime and C library
+  brew "crun"
+  cargo "clipboard-history"
+  cargo "clipboard-history-egui"
+  cargo "clipboard-history-server"
+  cargo "clipboard-history-tui"
+  cargo "clipboard-history-x11"
+  flatpak "com.github.Murmele.Gittyup"
+  flatpak "io.github.chidiwilliams.Buzz"
+  flatpak "io.github.nokse22.high-tide"
+  flatpak "io.podman_desktop.PodmanDesktop"
+  flatpak "it.mijorus.gearlever"
+end
+
+# macOS only: things the Linux machine gets from apt (apt-packages.txt), plus
+# the GUI apps and font that kitty.conf expects.
+if OS.mac?
+  brew "age"
+  brew "bat"
+  brew "ca-certificates"  # .mbsyncrc points CertificateFile at its cert.pem
+  brew "direnv"
+  brew "fish"
+  brew "isync"
+  brew "khal"
+  brew "khard"
+  brew "lazygit"
+  brew "mosh"
+  brew "vdirsyncer"
+  brew "w3m"
+  cask "font-fira-code"
+  cask "kitty"
+end
