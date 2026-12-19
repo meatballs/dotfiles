@@ -1,9 +1,9 @@
 [user]
     email = owen.campbell@tanti.org.uk
     name = Owen Campbell
-	signingkey = /home/owen/.ssh/git
+	signingkey = ~/.ssh/git
 [core]
-    excludesfile = /home/owen/.gitignore_global
+    excludesfile = ~/.gitignore_global
     editor = nvim
     pager = delta
 [gpg]
@@ -44,9 +44,9 @@
 	trustExitCode = true
 [credential "https://github.com"]
 	helper = 
-	helper = !/home/linuxbrew/.linuxbrew/bin/gh auth git-credential
+	helper = !gh auth git-credential
 [credential "https://gist.github.com"]
 	helper = 
-	helper = !/home/linuxbrew/.linuxbrew/bin/gh auth git-credential
+	helper = !gh auth git-credential
 [gpg "ssh"]
-	allowedSignersFile = /home/owen/.config/git/allowed_signers
+	allowedSignersFile = ~/.config/git/allowed_signers

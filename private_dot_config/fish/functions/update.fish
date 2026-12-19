@@ -15,6 +15,16 @@ function __update_end --argument-names result msg
     echo "$msg ($secs""s)"
 end
 
+# Percent used of the disk holding home. GNU df on Linux; macOS's BSD df has no
+# --output, and its user data lives on the APFS Data volume rather than /home.
+function __update_disk_pct
+    if test (uname) = Darwin
+        df -P $HOME 2>/dev/null | string match -rg '(\d+)%'
+    else
+        df --output=pcent /home 2>/dev/null | string match -rg '(\d+)%'
+    end
+end
+
 function update --description 'Update system packages and tools, then summarise the results'
     set -l tmp (mktemp -d)
     set -l fail
@@ -194,7 +204,7 @@ function update --description 'Update system packages and tools, then summarise 
     set -l podman_msgs $cl_msgs
 
     # Caches: only when /home is over the threshold.
-    set -l home_pct (df --output=pcent /home 2>/dev/null | string match -rg '(\d+)%')
+    set -l home_pct (__update_disk_pct)
     if test -z "$home_pct"
         set -a fail "cleanup: could not read /home usage"
         __update_end fail "cleanup: could not read /home usage"
@@ -210,7 +220,12 @@ function update --description 'Update system packages and tools, then summarise 
         set -l freed
         # bytes used by a path (0 if it is missing)
         function __update_bytes --argument-names p
-            test -e "$p"; and du -sb "$p" 2>/dev/null | string split -f1 \t; or echo 0
+            if test (uname) = Darwin
+                # BSD du has no -b; count KiB and scale.
+                test -e "$p"; and math (du -sk "$p" 2>/dev/null | string split -f1 \t)'*1024'; or echo 0
+            else
+                test -e "$p"; and du -sb "$p" 2>/dev/null | string split -f1 \t; or echo 0
+            end
         end
         function __update_human --argument-names b
             numfmt --to=iec --suffix=B $b 2>/dev/null; or echo "$b B"
@@ -251,7 +266,7 @@ function update --description 'Update system packages and tools, then summarise 
         end
         functions -e __update_bytes __update_human
 
-        set -l after_pct (df --output=pcent /home 2>/dev/null | string match -rg '(\d+)%')
+        set -l after_pct (__update_disk_pct)
         set -a cl_msgs "/home $home_pct% -> $after_pct%"
         test (count $freed) -gt 0; and set -a cl_msgs "freed: "(string join ', ' $freed)
         set -a updated "cleanup: "(string join '; ' $cl_msgs)

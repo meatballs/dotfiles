@@ -10,3 +10,18 @@ apt-packages.txt
 uv-tools.txt
 uv-tools.gen.py
 npm-globals.txt
+
+# Linux desktop only (Regolith/i3, systemd user units, PipeWire, the XDG
+# portal config, and the PipeWire call recorder) — nothing to apply on macOS.
+{{ if ne .chezmoi.os "linux" }}
+.config/regolith3
+.config/systemd
+.config/pipewire
+.config/xdg-desktop-portal
+bin/record-call
+{{ end }}
+
+# Kitty's macOS launch-services command line is read only by kitty on macOS.
+{{ if ne .chezmoi.os "darwin" }}
+.config/kitty/macos-launch-services-cmdline
+{{ end }}

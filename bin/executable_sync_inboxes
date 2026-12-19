@@ -130,14 +130,17 @@ def send_notifications(account, db):
         WHERE account = ? and notification_sent_at IS NULL
     """
     commands = {
+        # osascript ships with macOS, so there is nothing extra to install.
         "darwin": [
-            "terminal-notifier",
-            "-title",
+            "osascript",
+            "-e",
+            "on run argv",
+            "-e",
+            "display notification (item 2 of argv) with title (item 1 of argv)",
+            "-e",
+            "end run",
             title,
-            "-message",
             message,
-            "-sender",
-            "com.Apple.Mail",
         ],
         "linux": ["notify-send", "-a", "Mail", title],
     }

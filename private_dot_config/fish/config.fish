@@ -16,6 +16,9 @@ set -gx TODO_FILE $TODO_DIR/todo.txt
 set -gx DONE_FILE $TODO_DIR/done.txt
 
 # ───── PATH (prepended, idempotent) ─────
+# Homebrew: Apple Silicon prefix on macOS, Linuxbrew elsewhere.
+set -l brew_prefix /home/linuxbrew/.linuxbrew
+test (uname) = Darwin; and set brew_prefix /opt/homebrew
 fish_add_path -p \
     $HOME/AppImages \
     $HOME/.cargo/bin \
@@ -24,8 +27,8 @@ fish_add_path -p \
     $HOME/bin \
     $HOME/go/bin \
     $HOME/.bun/bin \
-    /home/linuxbrew/.linuxbrew/bin \
-    /home/linuxbrew/.linuxbrew/sbin
+    $brew_prefix/bin \
+    $brew_prefix/sbin
 
 # ───── Interactive-only ─────
 if status is-interactive
@@ -44,21 +47,31 @@ if status is-interactive
     abbr -a gcm git checkout main
     abbr -a glg git log --oneline --graph --decorate
 
-    abbr -a open xdg-open
     abbr -a rm trash
-    abbr -a bat batcat
-    abbr -a cat batcat
     abbr -a ssh kitty +kitten ssh
     abbr -a 'nvim.basic' nvim -u ~/.config/nvim/basic.lua
-    abbr -a gearlever flatpak run it.mijorus.gearlever
-    abbr -a xclip xclip -selection clipboard
+
+    if test (uname) = Darwin
+        # macOS has `open` and pbcopy natively; Homebrew installs bat as `bat`.
+        abbr -a cat bat
+    else
+        abbr -a open xdg-open
+        abbr -a bat batcat
+        abbr -a cat batcat
+        abbr -a gearlever flatpak run it.mijorus.gearlever
+        abbr -a xclip xclip -selection clipboard
+    end
 
     # ── Tool init ──
-    starship init fish | source
-    zoxide init --cmd cd fish | source
-    direnv hook fish | source
-    mnemosyne shellenv --shell fish | source
+    type -q starship; and starship init fish | source
+    type -q zoxide; and zoxide init --cmd cd fish | source
+    type -q direnv; and direnv hook fish | source
+    type -q mnemosyne; and mnemosyne shellenv --shell fish | source
 end
 
 # gurk: database passphrase comes from the login keyring, not the config file
-set -gx GURK_PASSPHRASE_COMMAND "secret-tool lookup service gurk key passphrase"
+if test (uname) = Darwin
+    set -gx GURK_PASSPHRASE_COMMAND "security find-generic-password -s gurk -a passphrase -w"
+else
+    set -gx GURK_PASSPHRASE_COMMAND "secret-tool lookup service gurk key passphrase"
+end

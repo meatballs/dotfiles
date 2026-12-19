@@ -95,8 +95,12 @@ ADDITIONAL_PATHS = [
     f"{HOME}/.local/bin",
     f"{HOME}/go/bin",
     f"{HOME}/.bun/bin",
-    "/home/linuxbrew/.linuxbrew/bin",
-    "/home/linuxbrew/.linuxbrew/sbin",
+    *(
+        # Homebrew: Apple Silicon prefix on macOS, Linuxbrew elsewhere.
+        ["/opt/homebrew/bin", "/opt/homebrew/sbin"]
+        if sys.platform == "darwin"
+        else ["/home/linuxbrew/.linuxbrew/bin", "/home/linuxbrew/.linuxbrew/sbin"]
+    ),
 ]
 
 $PATH = [p for p in ADDITIONAL_PATHS if p not in $PATH] + $PATH
@@ -149,14 +153,21 @@ UTILITY_ALIASES = {
     "uuid": _uuid,
     "dashboard": _dashboard,
     "nvim.basic": ["nvim", "-u", "~/.config/nvim/basic.lua"],
-    "open": ["xdg-open"],
     "rm": ["trash"],
-    "xclip": ["xclip", "-selection", "-c"],
     "ssh": ["kitty", "+kitten", "ssh"],
-    "bat": ["batcat"],
-    "cat": ["batcat"],
-    "gearlever": "flatpak run it.mijorus.gearlever",
 }
+
+if sys.platform == "darwin":
+    # macOS has `open` and pbcopy natively; Homebrew installs bat as `bat`.
+    UTILITY_ALIASES["cat"] = ["bat"]
+else:
+    UTILITY_ALIASES.update({
+        "open": ["xdg-open"],
+        "xclip": ["xclip", "-selection", "-c"],
+        "bat": ["batcat"],
+        "cat": ["batcat"],
+        "gearlever": "flatpak run it.mijorus.gearlever",
+    })
 
 aliases.update(GIT_ALIASES)
 aliases.update(UTILITY_ALIASES)
@@ -252,10 +263,16 @@ PROJECT_ALIASES = {
 aliases.update(PROJECT_ALIASES)
 
 # External Tool Initialization
-execx($(starship init xonsh))
-execx($(zoxide init --cmd cd xonsh), 'exec', __xonsh__.ctx, filename='zoxide')
+# Each is skipped if the tool is not installed (e.g. on a fresh machine).
+_have = __xonsh__.commands_cache.locate_binary
+if _have("starship"):
+    execx($(starship init xonsh))
+if _have("zoxide"):
+    execx($(zoxide init --cmd cd xonsh), 'exec', __xonsh__.ctx, filename='zoxide')
 # Vault path env vars derived from ~/.config/mnemosyne/config.toml
-execx($(mnemosyne shellenv --shell xonsh))
+if _have("mnemosyne"):
+    execx($(mnemosyne shellenv --shell xonsh))
+del _have
 
 # Zoxide aliases (with safety checks for SSH compatibility)
 if '__zoxide_z' in globals():

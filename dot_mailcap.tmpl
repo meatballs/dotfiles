@@ -1,0 +1,14 @@
+{{- /* macOS `open` returns before the viewer has read the file, and neomutt deletes
+       its temp copy as soon as the command exits, so on darwin go through
+       view_attachment.sh, which copies the attachment somewhere stable first. */ -}}
+{{- $html := "/usr/bin/xdg-open %s" }}
+{{- $pdf := "/usr/bin/xdg-open %s" }}
+{{- if eq .chezmoi.os "darwin" }}
+{{-   $html = "~/.config/mutt/view_attachment.sh %s html" }}
+{{-   $pdf = "~/.config/mutt/view_attachment.sh %s pdf" }}
+{{- end -}}
+## text/html; {{ $html }} ; nametemplate=%s.html
+# text/html; lynx %s ; nametemplate=%s.html
+text/html; kitty @ launch --type overlay --title neomutt-html w3m -I %{charset} -T text/html -graph -F -no-cookie -o confirm_qq=FALSE -o use_wide=TRUE -o display_link=TRUE -o display_link_number=TRUE -o color=TRUE -o auto_image=TRUE -o display_image=TRUE -o max_load_image=20 -o inline_img_protocol=4  %s; nametemplate=%s.html
+text/calendar; khal import %s; nametemplate=%s.ics
+application/pdf; {{ $pdf }}

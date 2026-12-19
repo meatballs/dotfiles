@@ -1,4 +1,4 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 #
 # Author:  Eric Gebhart
 #
@@ -10,8 +10,8 @@
 #           Along the way, discern the file type or use the type
 #           That is given.
 #
-#           Finally use 'open' or 'open -a' if the third argument is
-#           given.
+#           Finally open it with the desktop's opener ('open' on macOS,
+#           'xdg-open' elsewhere), or with the third argument if given.
 #
 #
 # Arguments:
@@ -27,7 +27,9 @@
 #
 #                      Open Office and MS Office for example.
 #
-#     $3 is open with.  as in open -a 'open with this .app' foo.xls
+#     $3 is open with: a command run as "$3" file.  On macOS it may also be an
+#        .app bundle, which is opened with open -a.  If it doesn't exist on this
+#        machine the desktop's opener is used instead.
 #
 # Examples:  These are typical .mailcap entries which use this program.
 #
@@ -51,16 +53,16 @@
 #
 #
 # Debugging:  If you have problems set debug to 'yes'.  That will cause a debug file
-#             be written to /tmp/mutt_attach/debug so you can see what is going on.
+#             be written to ~/.tmp/mutt_attach/debug so you can see what is going on.
 #
 # See Also:  The man pages for open, file, basename
 #
 
 # the tmp directory to use.
-tpdir="$HOME/.tmp/mutt_attach"
+tmpdir="$HOME/.tmp/mutt_attach"
 
 # the name of the debug file if debugging is turned on.
-debug_file=$tmpdir/debug
+debug_file="$tmpdir/debug"
 
 # debug.  yes or no.
 #debug="no"
@@ -70,36 +72,38 @@ type=$2
 open_with=$3
 
 # make sure the tmpdir exists.
-mkdir -p $tmpdir
+mkdir -p "$tmpdir"
 
 # clean it out.  Remove this if you want the directory
 # to accumulate attachment files.
-rm -f $tmpdir/*
+rm -f "$tmpdir"/*
 
 # Mutt puts everything in /tmp by default.
 # This gets the basic filename from the full pathname.
-filename=`basename $1`
+filename=$(basename "$1")
 
 # get rid of the extenson and save the name for later.
-file=`echo $filename | cut -d"." -f1`
+file=${filename%%.*}
 
-if [ $debug = "yes" ]; then
-    echo "1:" $1 " 2:" $2 " 3:" $3 > $debug_file
-    echo "Filename:"$filename >> $debug_file
-    echo "File:"$file >> $debug_file
-    echo "===========================" >> $debug_file
+if [ "$debug" = "yes" ]; then
+    {
+        echo "1:" "$1" " 2:" "$2" " 3:" "$3"
+        echo "Filename:$filename"
+        echo "File:$file"
+        echo "==========================="
+    } > "$debug_file"
 fi
 
 # if the type is empty then try to figure it out.
-if [ -z $type ]; then
-    file  $1
-    type=`file -bi $1 | cut -d"/" -f2`
+# --mime-type works with both GNU file and macOS's file (whose -i means something else).
+if [ -z "$type" ]; then
+    type=$(file -b --mime-type "$1" | cut -d"/" -f2)
 fi
 
 # if the type is '-' then we don't want to mess with type.
 # Otherwise we are rebuilding the name.  Either from the
 # type that was passed in or from the type we discerned.
-if [ $type = "-" ]; then
+if [ "$type" = "-" ]; then
     newfile=$filename
 else
     newfile=$file.$type
@@ -109,19 +113,28 @@ newfile=$tmpdir/$newfile
 
 # Copy the file to our new spot so mutt can't delete it
 # before the app has a chance to view it.
-cp $1 $newfile
+cp "$1" "$newfile"
 
-if [ $debug = "yes" ]; then
-    echo "File:" $file "TYPE:" $type >> $debug_file
-    echo "Newfile:" $newfile >> $debug_file
-    echo "Open With:" $open_with >> $debug_file
+if [ "$debug" = "yes" ]; then
+    {
+        echo "File:" "$file" "TYPE:" "$type"
+        echo "Newfile:" "$newfile"
+        echo "Open With:" "$open_with"
+    } >> "$debug_file"
 fi
 
-# If there's no 'open with' then we can let preview do it's thing.
-# Otherwise we've been told what to use.  So do an open -a.
-
-if [ -z $open_with ]; then
-    $open_with $newfile
+if [ "$(uname)" = "Darwin" ]; then
+    opener=open
 else
-    xdg-open $newfile
+    opener=xdg-open
+fi
+
+# With no usable 'open with', let the desktop's default viewer do its thing.
+# Otherwise we've been told what to use.
+if [ -n "$open_with" ] && [ -d "$open_with" ] && [ "$opener" = "open" ]; then
+    open -a "$open_with" "$newfile"
+elif [ -n "$open_with" ] && [ -x "$open_with" ]; then
+    "$open_with" "$newfile"
+else
+    "$opener" "$newfile"
 fi
